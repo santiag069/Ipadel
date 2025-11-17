@@ -1,0 +1,10 @@
+function bmiCalculator(peso, altura) {   
+  
+  var resultado = (peso / Math.pow( altura, 2));
+  
+
+  return Math.round(resultado);
+  
+  
+}
+bmiCalculator(90,1.85);
