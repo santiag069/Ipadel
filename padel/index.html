@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<!-- Pide al Apple Watch que muestre la página tal cual, sin modo lectura -->
+<meta name="disabled-adaptations" content="watch">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Pádel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #000; color: #fff;
+    font-family: -apple-system, system-ui, sans-serif; overflow: hidden;
+    -webkit-user-select: none; user-select: none; }
+  #app { display: flex; flex-direction: column; height: 100%; padding: 4px; gap: 4px; }
+  #top { display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 600; min-height: 18px; color: #aaa; }
+  #status.hot { color: #ffd60a; }
+  #teams { flex: 1; display: flex; gap: 4px; min-height: 0; }
+  .team { flex: 1; border: 0; border-radius: 14px; color: #fff; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font-family: inherit; cursor: pointer; touch-action: manipulation; }
+  .team:active { filter: brightness(1.3); }
+  .team:disabled { opacity: .5; }
+  #us { background: linear-gradient(#2f7cf6, #1453b8); }
+  #them { background: linear-gradient(#ff9f0a, #c76a00); }
+  .name { font-size: 11px; font-weight: 800; letter-spacing: .5px; }
+  .pts { font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .small { font-size: 11px; font-variant-numeric: tabular-nums; }
+  #bar { display: flex; gap: 4px; }
+  #bar button { flex: 1; height: 32px; border: 0; border-radius: 16px; background: #333;
+    color: #fff; font-size: 15px; font-family: inherit; }
+  #bar button:disabled { opacity: .35; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.94); display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px; text-align: center; }
+  .overlay.show { display: flex; }
+  .overlay h2 { font-size: 18px; }
+  .overlay button { width: 100%; max-width: 260px; height: 36px; border: 0; border-radius: 18px;
+    background: #333; color: #fff; font-size: 14px; font-family: inherit; }
+  .overlay button.primary { background: #30d158; color: #000; font-weight: 700; }
+  .overlay label { width: 100%; max-width: 260px; display: flex; justify-content: space-between;
+    align-items: center; font-size: 14px; background: #1c1c1e; border-radius: 10px; padding: 8px 10px; }
+  .overlay select { font-size: 14px; background: #333; color: #fff; border: 0; border-radius: 6px; }
+  .hint { font-size: 11px; color: #888; }
+  /* Pantallas grandes (móvil): todo más grande */
+  @media (min-width: 300px) {
+    #top { font-size: 16px; }
+    .name, .small { font-size: 15px; }
+    .pts { font-size: 26vw; }
+    #bar button { height: 48px; font-size: 20px; border-radius: 24px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><span id="status">Set 1</span><span id="sets"></span></div>
+  <div id="teams">
+    <button class="team" id="us">
+      <span class="name">NOSOTROS <span id="srv0">🎾</span></span>
+      <span class="pts" id="p0">0</span>
+      <span class="small" id="g0">Juegos 0</span>
+      <span class="small" id="s0">Sets 0</span>
+    </button>
+    <button class="team" id="them">
+      <span class="name">ELLOS <span id="srv1">🎾</span></span>
+      <span class="pts" id="p1">0</span>
+      <span class="small" id="g1">Juegos 0</span>
+      <span class="small" id="s1">Sets 0</span>
+    </button>
+  </div>
+  <div id="bar">
+    <button id="undo" aria-label="Deshacer">↩︎</button>
+    <button id="menu" aria-label="Ajustes">⚙︎</button>
+  </div>
+</div>
+
+<div class="overlay" id="winner">
+  <div style="font-size:36px">🏆</div>
+  <h2 id="winText"></h2>
+  <div id="winSets"></div>
+  <button class="primary" id="winNew">Nuevo partido</button>
+  <button id="winUndo">Deshacer último punto</button>
+</div>
+
+<div class="overlay" id="settings">
+  <h2>Ajustes</h2>
+  <label>Punto de oro <input type="checkbox" id="optGolden"></label>
+  <label>Partido
+    <select id="optSets"><option value="2">Mejor de 3</option><option value="1">A 1 set</option></select>
+  </label>
+  <label>Saca
+    <select id="optServer"><option value="0">Nosotros</option><option value="1">Ellos</option></select>
+  </label>
+  <span class="hint">Se aplica al empezar un partido nuevo</span>
+  <button class="primary" id="setNew">Nuevo partido</button>
+  <button id="setClose">Volver</button>
+</div>
+
+<script>
+(function () {
+  var KEY = 'padel.web.v1';
+  var NAMES = ['Nosotros', 'Ellos'];
+
+  function newMatch(settings) {
+    return { settings: settings, p: [0, 0], g: [0, 0], s: [0, 0], fin: [],
+             tb: false, server: settings.firstServer, winner: null };
+  }
+
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  var settings = (saved && saved.settings) || { golden: true, setsToWin: 2, firstServer: 0 };
+  var match = (saved && saved.match) || newMatch(settings);
+  var history = (saved && saved.history) || [];
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ settings: settings, match: match, history: history })); } catch (e) {}
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // ---- Reglas del pádel ----
+  function addPoint(m, t) {
+    if (m.winner !== null) return 'ignored';
+    var o = 1 - t;
+    m.p[t]++;
+    if (m.tb) {
+      if (m.p[t] >= 7 && m.p[t] - m.p[o] >= 2) return winGame(m, t);
+      return 'point';
+    }
+    if (m.settings.golden) {
+      if (m.p[t] >= 4) return winGame(m, t);
+    } else {
+      if (m.p[t] >= 4 && m.p[t] - m.p[o] >= 2) return winGame(m, t);
+      if (m.p[t] === 4 && m.p[o] === 4) m.p = [3, 3];
+    }
+    return 'point';
+  }
+  function winGame(m, t) {
+    var o = 1 - t, wasTb = m.tb;
+    m.g[t]++; m.p = [0, 0]; m.server = 1 - m.server;
+    if (wasTb || (m.g[t] >= 6 && m.g[t] - m.g[o] >= 2)) return winSet(m, t);
+    if (m.g[t] === 6 && m.g[o] === 6) m.tb = true;
+    return 'game';
+  }
+  function winSet(m, t) {
+    m.fin.push([m.g[0], m.g[1]]); m.s[t]++; m.g = [0, 0]; m.tb = false;
+    if (m.s[t] >= m.settings.setsToWin) { m.winner = t; return 'match'; }
+    return 'set';
+  }
+  function label(m, t) {
+    var a = m.p[t], b = m.p[1 - t];
+    if (m.tb) return String(a);
+    if (a >= 3 && b >= 3) return a === b ? '40' : (a > b ? 'AD' : '40');
+    return ['0', '15', '30', '40'][Math.min(a, 3)];
+  }
+  function currentServer(m) {
+    if (!m.tb) return m.server;
+    var n = m.p[0] + m.p[1];
+    return Math.floor((n + 1) / 2) % 2 === 0 ? m.server : 1 - m.server;
+  }
+  function statusText(m) {
+    if (m.winner !== null) return '¡Ganan ' + NAMES[m.winner] + '!';
+    if (m.tb) return 'Tie-break';
+    if (m.p[0] >= 3 && m.p[0] === m.p[1]) return m.settings.golden ? 'Punto de oro' : 'Iguales';
+    return 'Set ' + (m.fin.length + 1);
+  }
+  function setsText(m, sep) {
+    return m.fin.map(function (x) { return x[0] + '-' + x[1]; }).join(sep);
+  }
+
+  // ---- Pantalla ----
+  function $(id) { return document.getElementById(id); }
+
+  function render() {
+    var m = match, srv = currentServer(m);
+    for (var t = 0; t < 2; t++) {
+      $('p' + t).textContent = label(m, t);
+      $('g' + t).textContent = 'Juegos ' + m.g[t];
+      $('s' + t).textContent = 'Sets ' + m.s[t];
+      $('srv' + t).style.visibility = (srv === t && m.winner === null) ? 'visible' : 'hidden';
+    }
+    var st = statusText(m);
+    $('status').textContent = st;
+    $('status').className = (m.tb || st === 'Punto de oro') ? 'hot' : '';
+    $('sets').textContent = setsText(m, ' ');
+    $('undo').disabled = history.length === 0;
+    $('us').disabled = $('them').disabled = m.winner !== null;
+    if (m.winner !== null) {
+      $('winText').textContent = '¡Ganan ' + NAMES[m.winner] + '!';
+      $('winSets').textContent = setsText(m, '  ');
+      $('winner').classList.add('show');
+    } else {
+      $('winner').classList.remove('show');
+    }
+  }
+
+  function vibrate(outcome) {
+    if (!navigator.vibrate) return;
+    navigator.vibrate(outcome === 'point' ? 30 : outcome === 'game' ? [60, 60, 60] : [100, 60, 100, 60, 200]);
+  }
+
+  function score(t) {
+    var next = clone(match);
+    var outcome = addPoint(next, t);
+    if (outcome === 'ignored') return;
+    history.push(match);
+    if (history.length > 300) history.shift();
+    match = next;
+    vibrate(outcome);
+    save(); render();
+  }
+  function undo() {
+    if (!history.length) return;
+    match = history.pop();
+    save(); render();
+  }
+  function startNew() {
+    history = [];
+    match = newMatch(clone(settings));
+    save(); render();
+  }
+
+  function openSettings() {
+    $('optGolden').checked = settings.golden;
+    $('optSets').value = String(settings.setsToWin);
+    $('optServer').value = String(settings.firstServer);
+    $('settings').classList.add('show');
+  }
+  function readSettings() {
+    settings = { golden: $('optGolden').checked,
+                 setsToWin: parseInt($('optSets').value, 10),
+                 firstServer: parseInt($('optServer').value, 10) };
+    save();
+  }
+
+  $('us').onclick = function () { score(0); };
+  $('them').onclick = function () { score(1); };
+  $('undo').onclick = undo;
+  $('menu').onclick = openSettings;
+  $('winNew').onclick = startNew;
+  $('winUndo').onclick = undo;
+  $('optGolden').onchange = $('optSets').onchange = $('optServer').onchange = readSettings;
+  $('setClose').onclick = function () { readSettings(); $('settings').classList.remove('show'); };
+  $('setNew').onclick = function () {
+    if (confirm('¿Empezar un partido nuevo?')) {
+      readSettings(); startNew(); $('settings').classList.remove('show');
+    }
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
