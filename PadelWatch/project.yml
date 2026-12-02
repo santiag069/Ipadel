@@ -1,0 +1,35 @@
+# Genera el proyecto de Xcode con XcodeGen:
+#   brew install xcodegen
+#   cd PadelWatch && xcodegen generate
+name: PadelScore
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    watchOS: "10.0"
+targets:
+  PadelScore:
+    type: application
+    platform: watchOS
+    sources:
+      - path: "PadelScore Watch App"
+    info:
+      path: "PadelScore Watch App/Info.plist"
+      properties:
+        CFBundleDisplayName: Pádel
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        CFBundleDevelopmentRegion: es
+        WKApplication: true
+        WKWatchOnly: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.padelscore.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "4"
+        SWIFT_VERSION: "5.0"
+        SDKROOT: watchos
