@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intercambio navideño</title>
+<meta name="claude:search" content="Página de sorteo para un intercambio de regalos (amigo secreto). Cada persona abre el mismo enlace, elige su nombre y saca un papelito que le muestra en secreto a quién le regala. Nadie se saca a sí mismo y ningún nombre se repite. Papelitos blancos sobre un fondo rojo navideño.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#c8102e,#5a0614);--deep:light-dark(#9e0b23,#3d030d);--paper:light-dark(#fff,#fbf6ee);--ink:#1d1d1d;--on:#fff;--gold:#f6c445;--mute:light-dark(#ffd9de,#e9b3bb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--on);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:32px 16px 56px}
+h1{font:400 clamp(36px,8vw,52px)/1.05 "Lilita One",Nunito,sans-serif;margin:0 0 8px}
+.lead{margin:0 0 28px;color:var(--mute);max-width:60ch}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:10px 22px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.big{background:var(--gold);color:#3a2300;font-size:18px}
+.ghost{background:transparent;color:var(--on);border:2px solid var(--mute)}
+.link{background:none;color:var(--mute);text-decoration:underline;min-height:44px;padding:0 4px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.slip{position:relative;background:var(--paper);color:var(--ink);min-height:120px;border-radius:6px;padding:18px 14px;text-align:left;box-shadow:0 6px 0 var(--deep);display:flex;flex-direction:column;justify-content:space-between;transform:rotate(var(--r));transition:transform .2s}
+.slip:hover:not(:disabled){transform:rotate(0) translateY(-4px)}
+.slip::after{content:"";position:absolute;top:0;right:0;border-width:0 22px 22px 0;border-style:solid;border-color:var(--bg) var(--bg) #e4dccd #e4dccd}
+.slip b{font:400 26px/1.1 "Lilita One",sans-serif}
+.slip small{font-size:14px;color:#6b6b6b;font-weight:700}
+.slip:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.card{background:var(--paper);color:var(--ink);border-radius:8px;padding:28px 22px;box-shadow:0 8px 0 var(--deep);max-width:520px;margin:0 auto;text-align:center}
+.card h2{font:400 30px/1.1 "Lilita One",sans-serif;margin:0 0 10px}
+.card p{margin:0 0 18px}
+.card .ghost{color:var(--ink);border-color:#bbb}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.reveal{font:400 clamp(44px,12vw,72px)/1 "Lilita One",sans-serif;color:#c8102e;margin:6px 0 16px;animation:pop .6s ease-out}
+@keyframes pop{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.unfold{animation:unfold .5s ease-out}
+@keyframes unfold{from{transform:scaleY(.1)}to{transform:none}}
+.stat{margin:24px 0 0;color:var(--mute);font-weight:700}
+.msg{color:var(--mute)}
+footer{margin-top:40px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Intercambio navideño</h1>
+<p class="lead">Elige tu nombre y saca tu papelito. Solo tú verás a quién le regalas. Nadie se saca a sí mismo y ningún nombre se repite.</p>
+<div id="app"><p class="msg">Cargando el sorteo…</p></div>
+<footer id="foot"></footer>
+</main>
+<script>
+{
+const NAMES=["Mine","Bernal","Chris","Mariana","Tony","Brenda","Santiago"];
+const KEY="intercambio-yo";
+const app=document.getElementById("app"),foot=document.getElementById("foot");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>{try{return JSON.parse(decodeURIComponent(escape(atob(s))))}catch(e){return null}};
+const store={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}}};
+
+let db=null,draw=null,drawLoaded=false,taken=new Set(),picking=null,shown=null,err="",resetAsk=false;
+
+// Sattolo: one big circle, so nobody gets themselves and no two people swap with each other
+function makeDraw(){
+  const a=NAMES.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*i);[a[i],a[j]]=[a[j],a[i]]}
+  const m={};a.forEach((n,i)=>m[n]=a[(i+1)%a.length]);
+  return m;
+}
+const idOf=n=>n.toLowerCase();
+
+function render(){
+  if(!drawLoaded){app.innerHTML=`<p class="msg">${esc(err||"Cargando el sorteo…")}</p>`;foot.innerHTML="";return}
+  if(!draw){
+    app.innerHTML=`<div class="card"><h2>El sorteo aún no se ha hecho</h2>
+      <p>Una sola persona toca el botón y se mezclan los ${NAMES.length} papelitos. Nadie verá los resultados.</p>
+      <p style="font-size:15px;color:#555">${NAMES.map(esc).join(" · ")}</p>
+      <button class="big" id="start">Mezclar papelitos</button>${err?`<p style="color:#c8102e;margin-top:14px">${esc(err)}</p>`:""}</div>`;
+    foot.innerHTML="";return;
+  }
+  const me=store.get();
+  if(shown||(me&&draw[me])){
+    const who=shown||me;
+    app.innerHTML=`<div class="card unfold"><p>${esc(who)}, te tocó regalarle a:</p>
+      <div class="reveal">${esc(draw[who])}</div>
+      <p style="font-size:15px;color:#555">Guárdalo en secreto. Puedes volver a este enlace en este mismo teléfono para verlo de nuevo.</p>
+      <button class="ghost" id="hide">Ocultar</button></div>`;
+  }else if(picking){
+    app.innerHTML=`<div class="card"><h2>¿Eres ${esc(picking)}?</h2>
+      <p>Al sacarlo, este papelito queda marcado como usado. Asegúrate de que nadie esté viendo tu pantalla.</p>
+      <div class="row"><button class="big" id="go">Sí, sacar mi papelito</button><button class="ghost" id="back">No, regresar</button></div>
+      ${err?`<p style="color:#c8102e;margin-top:14px">${esc(err)}</p>`:""}</div>`;
+  }else{
+    const left=NAMES.filter(n=>!taken.has(idOf(n))).length;
+    app.innerHTML=`<h2 style="margin:0 0 14px;font-size:20px">¿Quién eres?</h2><div class="grid">${NAMES.map((n,i)=>{
+      const t=taken.has(idOf(n));
+      return `<button class="slip" data-n="${esc(n)}" style="--r:${[-2,1.5,-1,2,-1.5,1,-.5,2.5][i%8]}deg" ${t?"disabled":""}><b>${esc(n)}</b><small>${t?"Ya sacó su papelito":"Toca para sacar"}</small></button>`}).join("")}</div>
+      <p class="stat">${left===0?"¡Todos ya sacaron su papelito!":`Faltan ${left} de ${NAMES.length} por sacar su papelito.`}</p>`;
+  }
+  foot.innerHTML=resetAsk
+    ?`<div class="card" style="max-width:420px"><p>¿Borrar el sorteo y empezar de cero? Todos tendrán que volver a sacar su papelito.</p><div class="row"><button class="big" id="resetYes">Sí, reiniciar</button><button class="ghost" id="resetNo">Cancelar</button></div></div>`
+    :`<button class="link" id="reset">Reiniciar sorteo</button>`;
+}
+
+app.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  err="";
+  if(b.id==="start"){
+    b.disabled=true;
+    try{
+      const cur=await db.doc("sorteo/actual").get();
+      if(!(cur.exists&&cur.data().p)) await db.doc("sorteo/actual").set({p:enc(makeDraw()),at:Date.now()});
+    }catch(x){err="No se pudo guardar el sorteo. Pide a quien creó la página que lo haga."}
+    render();return;
+  }
+  if(b.dataset.n){picking=b.dataset.n;render();return}
+  if(b.id==="back"){picking=null;render();return}
+  if(b.id==="go"){
+    const n=picking;b.disabled=true;
+    try{
+      const s=await db.doc("sacados/"+idOf(n)).get();
+      if(s.exists){err=n+" ya sacó su papelito.";render();return}
+      await db.doc("sacados/"+idOf(n)).set({n:idOf(n),at:Date.now()});
+    }catch(x){/* sin permiso de escritura: igual se muestra y se guarda en este teléfono */}
+    store.set(n);taken.add(idOf(n));picking=null;shown=n;render();return;
+  }
+  if(b.id==="hide"){shown=null;store.set(null);picking=null;render();return}
+});
+foot.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="reset"){resetAsk=true;render();return}
+  if(b.id==="resetNo"){resetAsk=false;render();return}
+  if(b.id==="resetYes"){
+    try{
+      for(const n of NAMES) await db.doc("sacados/"+idOf(n)).delete();
+      await db.doc("sorteo/actual").delete();
+    }catch(x){err="No tienes permiso para reiniciar el sorteo."}
+    store.set(null);shown=null;resetAsk=false;render();
+  }
+});
+
+render();
+(async()=>{
+  const timer=setTimeout(()=>{if(!drawLoaded){err="Esto está tardando… revisa tu conexión o que hayas iniciado sesión.";render()}},10000);
+  try{db=await window.claude?.use?.("db")}catch(x){db=null}
+  if(!db){clearTimeout(timer);err="Inicia sesión en Claude para sacar tu papelito.";render();return}
+  db.doc("sorteo/actual").onSnapshot(s=>{
+    clearTimeout(timer);
+    const p=s.exists?s.data().p:null;
+    const nd=p?dec(p):null;
+    if(drawLoaded&&draw&&!nd){store.set(null);shown=null}
+    if(nd&&draw&&JSON.stringify(nd)!==JSON.stringify(draw)){store.set(null);shown=null}
+    draw=nd;drawLoaded=true;render();
+  },()=>{err="No se pudo cargar el sorteo.";render()});
+  db.collection("sacados").onSnapshot(q=>{
+    taken=new Set(q.docs.map(d=>d.data().n||d.id));
+    if(!picking)render();
+  },()=>{});
+})();
+}
+</script>
+</body>
+</html>
