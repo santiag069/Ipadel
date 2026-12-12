@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Intercambio navideño</title>
-<meta name="claude:search" content="Página de sorteo para un intercambio de regalos (amigo secreto). Cada persona abre el mismo enlace, se registra con su nombre y, cuando el organizador hace el sorteo, abre su papelito cifrado que solo ella puede leer. Nadie se saca a sí mismo y ningún nombre se repite. El organizador tiene una vista aparte, con contraseña, para verificar el resultado. Papelitos blancos sobre un fondo rojo navideño.">
+<meta name="claude:search" content="Página de sorteo para un intercambio de regalos (amigo secreto). Cada persona abre el mismo enlace, se registra con su nombre y, cuando el organizador hace el sorteo, abre su papelito cifrado que solo ella puede leer. Nadie se saca a sí mismo y ningún nombre se repite. El organizador tiene un panel aparte, con contraseña, para hacer el sorteo y verificar el resultado. Papelitos blancos sobre un fondo rojo navideño.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .pend{color:var(--mute)}
 .bar{height:12px;background:var(--deep);border-radius:6px;overflow:hidden;margin:6px 0 18px}
 .bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
-.admin{margin-top:36px;border-top:2px dashed var(--mute);padding-top:20px}
+.admin{margin-top:8px}
 .admin .card{text-align:left}
 .adm li{border-color:#ddd}
 .adm .ok{color:#1d7a35}.adm .pend{color:#888}
@@ -50,8 +50,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 label{display:block;font-weight:800;font-size:15px;margin:0 0 4px;text-align:left}
 input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:8px 12px;border:2px solid #bbb;border-radius:10px;margin:0 0 12px;background:#fff;color:#1d1d1d}
 input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-#pwbox{max-width:540px;margin:-12px auto 0}
-#pwbox .card{text-align:left;margin-top:0}
 table{width:100%;border-collapse:collapse;margin:8px 0 18px;text-align:left}
 td,th{padding:10px 6px;border-bottom:1px solid #ddd}
 th{font-size:14px;color:#555}
@@ -67,29 +65,32 @@ th{font-size:14px;color:#555}
 <p class="lead">1. Cada quien se registra con su nombre. 2. Cuando estén todos, el organizador hace el sorteo. 3. Cada quien abre su propio papelito.</p>
 <div id="app"><p class="msg">Cargando el sorteo…</p></div>
 <div id="prog"></div>
-<div id="admin"></div>
-<div id="pwbox" hidden><div class="card">
-  <p class="note">Antes de hacer el sorteo escribe tu contraseña de verificación dos veces. Con ella podrás revisar el resultado completo en tu enlace privado.</p>
-  <label for="pw1">Contraseña de verificación</label><input id="pw1" type="password" autocomplete="new-password" inputmode="numeric">
-  <label for="pw2">Repite la contraseña</label><input id="pw2" type="password" autocomplete="new-password" inputmode="numeric">
-</div></div>
 </main>
 <main id="rev" hidden>
-<h1>Verificación del sorteo</h1>
-<p class="lead">Solo el organizador puede abrir esta vista, y además necesita su contraseña.</p>
-<div class="card" style="text-align:left">
-  <form id="revForm">
-    <label for="revPw">Contraseña</label><input id="revPw" type="password" autocomplete="current-password" inputmode="numeric">
-    <button class="big" id="revGo" type="submit">Ver resultado</button>
+<h1>Panel del organizador</h1>
+<p class="lead">Solo tú, con tu cuenta y tu contraseña, puedes entrar aquí.</p>
+<div class="card" id="lockCard" style="text-align:left">
+  <form id="newForm" hidden>
+    <p class="note">Crea tu contraseña. La pedirá cada vez que entres a este panel. Si la olvidas, no se puede recuperar la tabla del sorteo.</p>
+    <label for="pwA">Nueva contraseña</label><input id="pwA" type="password" autocomplete="new-password" inputmode="numeric">
+    <label for="pwB">Repite la contraseña</label><input id="pwB" type="password" autocomplete="new-password" inputmode="numeric">
+    <button class="big" type="submit" id="newGo">Crear contraseña</button>
   </form>
-  <div id="revOut" aria-live="polite"></div>
+  <form id="revForm" hidden>
+    <label for="revPw">Contraseña</label><input id="revPw" type="password" autocomplete="current-password" inputmode="numeric">
+    <button class="big" id="revGo" type="submit">Entrar</button>
+  </form>
+  <p id="lockMsg" aria-live="polite" style="margin:12px 0 0"></p>
 </div>
+<div id="admin"></div>
+<div id="revOut" aria-live="polite"></div>
 </main>
 <script>
 {
 const NAMES=["Mine","Bernal","Chris","Mariana","Tony","Brenda","Santiago"];
 const $=id=>document.getElementById(id);
-const app=$("app"),prog=$("prog"),adminEl=$("admin");
+const app=$("app"),prog=$("prog"),adminEl=$("admin"),revOut=$("revOut"),lockMsg=$("lockMsg");
+let revPass=null,hasClave=null,tries=0,lockUntil=0,revBusy=false,verifHtml="";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key=n=>n.toLowerCase();
 const ROT=[-2,1.5,-1,2,-1.5,1,-.5,2.5];
@@ -156,8 +157,9 @@ function checkDraw(m,list){
 }
 
 /* ---------- pantalla ---------- */
-function render(){
-  if(fatal){$("pwbox").hidden=true;app.innerHTML=`<div class="card"><p>${esc(fatal)}</p></div>`;prog.innerHTML="";adminEl.innerHTML="";return}
+function render(){renderMain();renderRev()}
+function renderMain(){
+  if(fatal){app.innerHTML=`<div class="card"><p>${esc(fatal)}</p></div>`;prog.innerHTML="";return}
   if(!ready){app.innerHTML=`<p class="msg">${esc(err||"Cargando el sorteo…")}</p>`;return}
   const h=holders(),done=!!(estado&&estado.hecho),me=myName(),count=Object.keys(h).length;
   const errHtml=err?`<p class="err">${esc(err)}</p>`:"";
@@ -194,20 +196,29 @@ function render(){
     :`<h2 style="margin-top:32px">Registrados: ${count} de ${NAMES.length}</h2><div class="bar"><i style="width:${pct}%"></i></div>
     <ul class="list">${NAMES.map(n=>`<li><span>${esc(n)}</span>${h[key(n)]?'<span class="ok">Listo</span>':'<span class="pend">Falta</span>'}</li>`).join("")}</ul>`;
 
-  $("pwbox").hidden=!(owner&&!done);
-  if(!owner){adminEl.innerHTML="";return}
+}
+
+function renderRev(){
+  const show=(nf,rf,msg)=>{$("lockCard").hidden=false;$("newForm").hidden=!nf;$("revForm").hidden=!rf;lockMsg.innerHTML=msg||"";adminEl.innerHTML="";revOut.innerHTML=""};
+  if(fatal)return show(0,0,`<span class="err">${esc(fatal)}</span>`);
+  if(!ready||hasClave===null&&owner)return show(0,0,'<span class="note">Conectando…</span>');
+  if(!owner)return show(0,0,'<span class="err">Solo el organizador puede abrir esta página.</span>');
+  if(!revPass){const keep=lockMsg.innerHTML;show(!hasClave,!!hasClave,keep);return}
+  $("lockCard").hidden=true;
+  const h=holders(),done=!!(estado&&estado.hecho),count=Object.keys(h).length;
   const aErr=adminErr?`<p class="err">${esc(adminErr)}</p>`:"";
   if(done){
-    adminEl.innerHTML=`<div class="admin"><div class="card"><h2>Solo para el organizador</h2>
+    adminEl.innerHTML=`<div class="admin"><div class="card"><h2>Sorteo</h2>
       ${askReset?`<p>¿Borrar el sorteo y los registros? Todos tendrán que registrarse otra vez.</p><div class="row" style="justify-content:flex-start"><button class="big" id="resetYes" ${busy?"disabled":""}>Sí, borrar todo</button><button class="ghost" id="resetNo">Cancelar</button></div>`
-      :`<p class="note">El sorteo está hecho. Para revisarlo abre tu enlace privado (el de esta página terminado en #revision) y escribe tu contraseña.</p><button class="ghost small" id="reset">Reiniciar todo</button>`}${aErr}</div></div>`;
+      :`<p class="note">El sorteo está hecho. Abajo tienes la verificación completa.</p><div class="row" style="justify-content:flex-start"><button class="ghost small" id="reset">Reiniciar todo</button><button class="ghost small" id="lockIt">Salir del panel</button></div>`}${aErr}</div></div>`;
   }else{
     const full=count===NAMES.length;
-    adminEl.innerHTML=`<div class="admin"><div class="card"><h2>Solo para el organizador</h2>
+    adminEl.innerHTML=`<div class="admin"><div class="card"><h2>Sorteo</h2>
       <p class="note">${full?"Ya están todos. Haz el sorteo: se cifra el papelito de cada persona con su propia llave.":"El botón se activa cuando los "+NAMES.length+" estén registrados. Si alguien eligió un nombre equivocado, libéralo aquí."}</p>
       <ul class="list adm" style="margin-bottom:18px">${NAMES.map(n=>{const r=h[key(n)];return `<li><span>${esc(n)}</span>${r?`<button class="ghost small" data-free="${esc(r.uid)}" ${busy?"disabled":""}>Liberar</button>`:'<span class="pend">Falta</span>'}</li>`}).join("")}</ul>
-      <button class="big" id="drawIt" ${full&&!busy?"":"disabled"}>${busy?"Haciendo el sorteo…":"Hacer sorteo"}</button>${aErr}</div></div>`;
+      <div class="row" style="justify-content:flex-start"><button class="big" id="drawIt" ${full&&!busy?"":"disabled"}>${busy?"Haciendo el sorteo…":"Hacer sorteo"}</button><button class="ghost small" id="lockIt">Salir del panel</button></div>${aErr}</div></div>`;
   }
+  revOut.innerHTML=done?verifHtml:"";
 }
 
 /* ---------- acciones ---------- */
@@ -236,9 +247,7 @@ async function openMine(){
 }
 
 async function doDraw(){
-  const pw=$("pw1").value,pw2=$("pw2").value;
-  if(pw.length<4)throw new Error("Escribe tu contraseña de verificación (mínimo 4 caracteres) antes de hacer el sorteo.");
-  if(pw!==pw2)throw new Error("Las dos contraseñas no coinciden. Escríbelas otra vez.");
+  const pw=revPass;if(!pw)throw new Error("Vuelve a entrar con tu contraseña.");
   const fresh=await db.collection("registro").get();
   if(fresh.metadata&&fresh.metadata.fromCache)throw new Error("Sin conexión con el servidor. Intenta de nuevo.");
   regs=fresh.docs.map(d=>({uid:d.id,...d.data()}));
@@ -263,7 +272,7 @@ async function doDraw(){
   if(!v.exists)throw new Error("No se pudo guardar tu verificación. Intenta de nuevo.");
   const back=await pwOpen(pw,v.data());
   if(JSON.stringify(back.pares)!==JSON.stringify(pares))throw new Error("La verificación no quedó bien guardada. Intenta de nuevo.");
-  m=null;$("pw1").value="";$("pw2").value="";
+  m=null;
   await db.doc("sorteo/estado").set({hecho:true,uids:list,at:Date.now()});
 }
 
@@ -290,51 +299,75 @@ document.addEventListener("click",async e=>{
   if(b.id==="notMe")return run(()=>db.doc("registro/"+uid).delete());
   if(b.id==="openIt")return run(async()=>{result=await openMine()});
   if(b.dataset.free)return run(()=>db.doc("registro/"+b.dataset.free).delete(),true);
-  if(b.id==="drawIt")return run(doDraw,true);
-  if(b.id==="resetYes")return run(async()=>{await resetAll();askReset=false;result=null},true);
+  if(b.id==="drawIt")return run(async()=>{await doDraw();await computeVerif()},true);
+  if(b.id==="lockIt"){lockRev();return}
+  if(b.id==="resetYes")return run(async()=>{await resetAll();askReset=false;result=null;verifHtml=""},true);
 });
 
-/* ---------- vista privada de verificación (#revision) ---------- */
-const mainEl=document.querySelector("main"),revEl=$("rev"),revOut=$("revOut");
-let tries=0,lockUntil=0,revBusy=false;
-function route(){const on=location.hash==="#revision";mainEl.hidden=on;revEl.hidden=!on;if(!on){revOut.innerHTML="";$("revPw").value=""}}
+/* ---------- panel privado del organizador (#revision) ---------- */
+const mainEl=document.querySelector("main"),revEl=$("rev");
+function lockRev(){revPass=null;verifHtml="";["pwA","pwB","revPw"].forEach(i=>$(i).value="");lockMsg.innerHTML="";render()}
+function route(){const on=location.hash==="#revision";mainEl.hidden=on;revEl.hidden=!on;if(!on&&revPass)lockRev()}
 addEventListener("hashchange",route);route();
-$("revForm").addEventListener("submit",async e=>{
-  e.preventDefault();if(revBusy)return;
-  const out=m=>revOut.innerHTML=m;
-  if(Date.now()<lockUntil){out(`<p class="err">Demasiados intentos. Espera ${Math.ceil((lockUntil-Date.now())/1000)} segundos.</p>`);return}
-  if(!db||!user){out('<p class="err">Todavía conectando… intenta en unos segundos.</p>');return}
-  if(!owner){out('<p class="err">Solo el organizador puede ver esta verificación.</p>');return}
-  revBusy=true;$("revGo").disabled=true;out('<p class="note">Revisando…</p>');
+async function loadClave(){
+  const [c,v]=await Promise.all([db.doc("verificacion/clave").get(),db.doc("verificacion/sorteo").get()]);
+  hasClave=c.exists||v.exists;return c.exists?c.data():v.exists?v.data():null;
+}
+async function computeVerif(){
+  verifHtml="";
+  const v=await db.doc("verificacion/sorteo").get();
+  if(!v.exists){verifHtml='<div class="card"><p class="err">No hay verificación guardada para este sorteo. Reinícialo y vuelve a sortear.</p></div>';render();return}
+  const d=await pwOpen(revPass,v.data());
+  const pares=d.pares||[],des=pares.map(p=>p.de),paras=pares.map(p=>p.para);
+  const est=(await db.doc("sorteo/estado").get()).data()||{};
+  const sob=await db.collection("sobres").get();
+  const checks=[
+    [pares.length===NAMES.length,`Están los ${NAMES.length} participantes (${pares.length})`],
+    [NAMES.every(n=>des.includes(n)),"Todos dan regalo"],
+    [NAMES.every(n=>paras.includes(n)),"Todos reciben regalo"],
+    [new Set(paras).size===paras.length,"Ningún nombre se repite"],
+    [pares.every(p=>p.de!==p.para),"Nadie se tocó a sí mismo"],
+    [sob.size===pares.length&&(est.uids||[]).every(u=>sob.docs.some(s=>s.id===u)),`Cada persona tiene su papelito guardado (${sob.size})`]
+  ];
+  const ok=checks.every(c=>c[0]);
+  verifHtml=`<div class="card" style="text-align:left"><h2 class="${ok?"good":"bad"}">${ok?"Todo está correcto":"Hay un problema: reinicia el sorteo"}</h2>
+    <ul class="checks">${checks.map(([g,t])=>`<li class="${g?"good":"bad"}">${g?"✓":"✗"} ${esc(t)}</li>`).join("")}</ul>
+    <table><thead><tr><th>Quién regala</th><th>A quién le regala</th></tr></thead><tbody>${pares.map(p=>`<tr><td>${esc(p.de)}</td><td><b>${esc(p.para)}</b></td></tr>`).join("")}</tbody></table>
+    <p class="note">Sorteo hecho el ${esc(new Date(d.at).toLocaleString("es-MX"))}</p></div>`;
+  render();
+}
+const lockOut=m=>{lockMsg.innerHTML=m};
+$("newForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(revBusy||!owner)return;
+  const a=$("pwA").value,b=$("pwB").value;
+  if(a.length<4)return lockOut('<span class="err">Usa al menos 4 caracteres.</span>');
+  if(a!==b)return lockOut('<span class="err">Las dos contraseñas no coinciden.</span>');
+  revBusy=true;$("newGo").disabled=true;lockOut('<span class="note">Guardando…</span>');
   try{
-    const v=await db.doc("verificacion/sorteo").get();
-    if(!v.exists){out('<p class="err">Todavía no hay un sorteo hecho.</p>');return}
-    let d;
-    try{d=await pwOpen($("revPw").value,v.data())}catch(x){
-      tries++;if(tries>=5){lockUntil=Date.now()+60000;tries=0}
-      out('<p class="err">Contraseña incorrecta.</p>');return}
-    tries=0;
-    const pares=d.pares||[],des=pares.map(p=>p.de),paras=pares.map(p=>p.para);
-    const est=(await db.doc("sorteo/estado").get()).data()||{};
-    const sob=await db.collection("sobres").get();
-    const checks=[
-      [pares.length===NAMES.length,`Están los ${NAMES.length} participantes (${pares.length})`],
-      [NAMES.every(n=>des.includes(n)),"Todos dan regalo"],
-      [NAMES.every(n=>paras.includes(n)),"Todos reciben regalo"],
-      [new Set(paras).size===paras.length,"Ningún nombre se repite"],
-      [pares.every(p=>p.de!==p.para),"Nadie se tocó a sí mismo"],
-      [sob.size===pares.length&&(est.uids||[]).every(u=>sob.docs.some(s=>s.id===u)),`Cada persona tiene su papelito guardado (${sob.size})`]
-    ];
-    const ok=checks.every(c=>c[0]);
-    out(`<h2 class="${ok?"good":"bad"}" style="margin-top:20px">${ok?"Todo está correcto":"Hay un problema: reinicia el sorteo"}</h2>
-      <ul class="checks">${checks.map(([g,t])=>`<li class="${g?"good":"bad"}">${g?"✓":"✗"} ${esc(t)}</li>`).join("")}</ul>
-      <table><thead><tr><th>Quién regala</th><th>A quién le regala</th></tr></thead><tbody>${pares.map(p=>`<tr><td>${esc(p.de)}</td><td><b>${esc(p.para)}</b></td></tr>`).join("")}</tbody></table>
-      <p class="note">Sorteo hecho el ${esc(new Date(d.at).toLocaleString("es-MX"))}</p>
-      <button class="ghost small" type="button" id="revHide">Ocultar</button>`);
-  }catch(x){out('<p class="err">No se pudo cargar. Revisa tu conexión.</p>')}
+    if(await loadClave()){lockOut('<span class="err">Ya existe una contraseña. Escríbela para entrar.</span>');render();return}
+    await db.doc("verificacion/clave").set({...(await pwSeal(a,{ok:1})),at:Date.now()});
+    const c=await db.doc("verificacion/clave").get();
+    await pwOpen(a,c.data());
+    hasClave=true;revPass=a;$("pwA").value="";$("pwB").value="";lockOut("");render();
+  }catch(x){lockOut('<span class="err">No se pudo guardar. Revisa tu conexión.</span>')}
+  finally{revBusy=false;$("newGo").disabled=false}
+});
+$("revForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(revBusy||!owner)return;
+  if(Date.now()<lockUntil)return lockOut(`<span class="err">Demasiados intentos. Espera ${Math.ceil((lockUntil-Date.now())/1000)} segundos.</span>`);
+  revBusy=true;$("revGo").disabled=true;lockOut('<span class="note">Revisando…</span>');
+  try{
+    const ref=await loadClave();
+    if(!ref){lockOut("");render();return}
+    const pw=$("revPw").value;
+    try{await pwOpen(pw,ref)}catch(x){tries++;if(tries>=5){lockUntil=Date.now()+60000;tries=0}lockOut('<span class="err">Contraseña incorrecta.</span>');return}
+    tries=0;revPass=pw;$("revPw").value="";lockOut("");
+    if(!(await db.doc("verificacion/clave").get()).exists)await db.doc("verificacion/clave").set({...(await pwSeal(pw,{ok:1})),at:Date.now()});
+    render();
+    if(estado&&estado.hecho)await computeVerif();
+  }catch(x){lockOut('<span class="err">No se pudo cargar. Revisa tu conexión.</span>')}
   finally{revBusy=false;$("revGo").disabled=false}
 });
-revOut.addEventListener("click",e=>{if(e.target.id==="revHide"){revOut.innerHTML="";$("revPw").value=""}});
 
 /* ---------- conexión ---------- */
 render();
@@ -345,12 +378,13 @@ render();
   uid=await user.id();owner=await user.isOwner();canWrite=await user.can("data.write");
   if(!uid){clearTimeout(timer);fatal="Inicia sesión en Claude para participar en el sorteo.";render();return}
   if(!window.crypto||!crypto.subtle){clearTimeout(timer);fatal="Tu navegador es muy antiguo para este sorteo. Ábrelo en Chrome o Safari actualizado.";render();return}
+  if(owner){try{await loadClave()}catch(x){hasClave=false}}
   const check=()=>{if(regsLoaded&&estLoaded&&!ready){ready=true;clearTimeout(timer)}render()};
   db.collection("registro").onSnapshot(q=>{regs=q.docs.map(d=>({uid:d.id,...d.data()}));regsLoaded=true;
     /* si perdí un empate por mi nombre, libero mi registro */
     const r=myReg();if(r&&!q.metadata.fromCache&&!(estado&&estado.hecho)){const w=holders()[key(r.nombre)];if(w&&w.uid!==uid){db.doc("registro/"+uid).delete().catch(()=>{});err=r.nombre+" ya lo había elegido otra persona. Elige tu nombre otra vez."}}
     check()},()=>{err="No se pudo cargar el sorteo.";render()});
-  db.doc("sorteo/estado").onSnapshot(s=>{const was=estado&&estado.hecho;estado=s.exists?s.data():null;estLoaded=true;if(was&&!(estado&&estado.hecho))result=null;check()},()=>{err="No se pudo cargar el sorteo.";render()});
+  db.doc("sorteo/estado").onSnapshot(s=>{const was=estado&&estado.hecho;estado=s.exists?s.data():null;estLoaded=true;if(was&&!(estado&&estado.hecho)){result=null;verifHtml=""}check();if(revPass&&!was&&estado&&estado.hecho&&!verifHtml)computeVerif().catch(()=>{})},()=>{err="No se pudo cargar el sorteo.";render()});
 })();
 }
 </script>
