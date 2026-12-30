@@ -1,7 +1,8 @@
 // Aquí se edita todo el contenido.
 //
 // Fotos: guarda la imagen en la carpeta fotos/ (JPG, PNG o WebP) y escribe su
-// ruta en "foto", por ejemplo  foto: "fotos/rosa.jpg".  Sin foto sale el dibujo.
+// ruta en "foto", por ejemplo  foto: "fotos/rosa.jpg".  Sin foto sale el dibujo
+// indicado en "dibujo" (la lista está en dibujos.js).
 //
 // Los códigos guardan la POSICIÓN de cada elemento. Cuando ya hayas compartido
 // la página, agrega elementos al final de la lista, sin reordenar ni borrar.
@@ -16,18 +17,21 @@ const AJUSTES = {
 const CATEGORIAS = [
   {
     id: "flores", nombre: "Flores", identificar: 2,
-    pregunta: "¿Qué tipo de flor ves?", opcion: "nombre",
+    pregunta: "¿Qué tipo de flor ves?", opcion: "tipo",
     elegir: "¿Qué flores te parecen mejor?",
     items: [
-      { nombre: "Rosa", dibujo: "rosa", foto: "" },
-      { nombre: "Tulipán", dibujo: "tulipan", foto: "" },
-      { nombre: "Girasol", dibujo: "girasol", foto: "" },
-      { nombre: "Lirio", dibujo: "lirio", foto: "" },
-      { nombre: "Peonía", dibujo: "peonia", foto: "" },
-      { nombre: "Orquídea", dibujo: "orquidea", foto: "" },
-      { nombre: "Margarita", dibujo: "margarita", foto: "" },
-      { nombre: "Hortensia", dibujo: "hortensia", foto: "" },
-      { nombre: "Lavanda", dibujo: "lavanda", foto: "" },
+      { nombre: "Gerbera rosa", tipo: "Gerbera", foto: "fotos/gerbera-rosa.jpg" },
+      { nombre: "Gerbera amarilla", tipo: "Gerbera", foto: "fotos/gerbera-amarilla.jpg" },
+      { nombre: "Gerbera roja", tipo: "Gerbera", foto: "fotos/gerbera-roja.jpg" },
+      { nombre: "Gerbera fucsia", tipo: "Gerbera", foto: "fotos/gerbera-fucsia.jpg" },
+      { nombre: "Rosa", tipo: "Rosa", foto: "fotos/rosa.jpg" },
+      { nombre: "Manzanilla", tipo: "Manzanilla", foto: "fotos/manzanilla.jpg" },
+      { nombre: "Crisantemo", tipo: "Crisantemo", foto: "fotos/crisantemo.jpg" },
+      { nombre: "Cardo azul", tipo: "Cardo azul", foto: "fotos/cardo-azul.jpg" },
+      { nombre: "Áster", tipo: "Áster", foto: "fotos/aster.jpg" },
+      { nombre: "Ranúnculo", tipo: "Ranúnculo", foto: "fotos/ranunculo.jpg" },
+      { nombre: "Girasol", tipo: "Girasol", foto: "fotos/girasol.jpg" },
+      { nombre: "Alstroemeria", tipo: "Alstroemeria", foto: "fotos/alstroemeria.jpg" },
     ],
   },
   {
@@ -44,6 +48,17 @@ const CATEGORIAS = [
       { nombre: "Fresa", dibujo: "fresa", foto: "" },
       { nombre: "Vainilla", dibujo: "vainilla", foto: "" },
       { nombre: "Café", dibujo: "cafe", foto: "" },
+    ],
+  },
+  {
+    id: "ramos", nombre: "Ramos", identificar: 0,
+    elegir: "¿Qué arreglos te parecen mejor?",
+    items: [
+      { nombre: "Rosa y fucsia", foto: "fotos/ramo-1.jpg" },
+      { nombre: "Amarillo y blanco", foto: "fotos/ramo-2.jpg" },
+      { nombre: "Multicolor", foto: "fotos/ramo-3.jpg" },
+      { nombre: "Rojo y azul", foto: "fotos/ramo-4.jpg" },
+      { nombre: "Silvestre", foto: "fotos/ramo-5.jpg" },
     ],
   },
   {

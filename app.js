@@ -12,7 +12,7 @@
   // --- Imágenes: foto si existe, dibujo si no hay o si falla la carga ---
   const imagen = (cat, n, clase = "") => {
     const it = cat.items[n];
-    const dentro = it.foto ? `<img src="${esc(it.foto)}" alt="" data-n="${n}" data-dibujo="${esc(it.dibujo)}">` : DIBUJOS[it.dibujo](n);
+    const dentro = it.foto ? `<img src="${esc(it.foto)}" alt="" data-n="${n}" data-dibujo="${esc(it.dibujo || "")}">` : DIBUJOS[it.dibujo](n);
     return `<span class="img ${clase}">${dentro}</span>`;
   };
   document.addEventListener("error", e => {
