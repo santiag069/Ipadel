@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Verificación de acceso</title>
+<meta name="claude:search" content="Verificación de acceso tipo captcha, en español. La persona identifica imágenes de flores, pasteles y canciones, y marca las que le parecen mejor en cuadrículas de tres por tres. Al final recibe un código. Tarjeta blanca sobre fondo verde oscuro.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--fondo:#0f4a43;--tinta:#10231f;--suave:#50645f;--linea:#cbd8d4;--acento:#c93a22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--fondo);color:var(--tinta);color-scheme:light;font:16px/1.5 Onest,system-ui,sans-serif;display:grid;place-items:center;padding:16px}
+[hidden]{display:none!important}
+main{width:100%;max-width:440px;background:#fff;border-radius:6px;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:4px 20px;border-bottom:1px solid var(--linea);font-size:14px;color:var(--suave)}
+#marca{background:none;border:0;padding:0;color:var(--tinta);font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;cursor:default}
+#marca svg{width:24px}
+#avance{height:4px;background:var(--linea)}#avance i{display:block;height:100%;width:0;background:var(--acento);transition:width .3s}
+#vista{padding:20px}
+h1{font-size:25px;line-height:1.15;margin:0 0 6px;text-wrap:balance}h1:focus{outline:0}
+h2{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 16px;color:var(--suave)}
+button,input,.btn{font:inherit;min-height:44px;border-radius:5px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1c7ed6;outline-offset:2px}
+.btn{display:grid;place-items:center;width:100%;padding:10px 16px;border:1px solid var(--fondo);background:var(--fondo);color:#fff;font-weight:700;text-decoration:none}
+.btn:disabled{background:#e3eae8;border-color:#e3eae8;color:var(--suave);cursor:not-allowed}
+.btn.claro{background:#fff;color:var(--fondo)}
+.pila{display:grid;gap:10px;margin-top:16px}
+.robot{display:flex;align-items:center;gap:14px;width:100%;padding:18px;background:#f3f7f6;border:1px solid var(--linea);font-weight:500;color:var(--tinta);text-align:left}
+.robot i{width:30px;height:30px;flex:none;border:2px solid var(--suave);border-radius:4px;background:#fff}
+.robot.cargando i{border-radius:50%;border-color:var(--linea);border-top-color:var(--acento);animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(1turn)}}
+.img{display:block;overflow:hidden;background:#dfe8e5}
+.img svg,.img img{display:block;width:100%;height:100%;object-fit:cover}
+.grande{aspect-ratio:4/3;margin-bottom:12px}
+.pie{margin:-4px 0 12px;color:var(--tinta)}
+.opciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opciones button{border:1px solid var(--linea);background:#fff;color:var(--tinta);font-weight:500}
+.opciones button:hover{border-color:var(--fondo);background:#f3f7f6}
+.rejilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 -8px}
+.rejilla button{position:relative;padding:0 0 4px;border:0;background:none;color:var(--tinta);font-size:13px;line-height:1.25;align-self:start}
+.rejilla .img{aspect-ratio:1;margin-bottom:5px;transition:transform .15s}
+.rejilla small{display:block;font-size:13px;color:var(--suave)}
+.rejilla [aria-pressed=true] .img{transform:scale(.86)}
+.rejilla b{position:absolute;top:0;left:0;width:30px;height:30px;border-radius:50%;background:var(--acento);color:#fff;font-size:16px;display:grid;place-items:center}
+.codigo{font-size:25px;font-weight:700;text-align:center;padding:16px 4px;background:#f3f7f6;border:1px dashed var(--suave);user-select:all;overflow-wrap:anywhere}
+label{display:block;font-weight:500;margin-bottom:6px}
+input{width:100%;font-size:16px;padding:8px 12px;border:1px solid var(--suave);background:#fff;color:var(--tinta)}
+.error{color:#b3261e;margin:8px 0 0;min-height:24px}
+.res{border-top:1px solid var(--linea);padding-top:14px;margin-top:20px}
+.res h2{margin-top:14px}
+.res ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px;line-height:1.25}
+.res .img{aspect-ratio:1;margin-bottom:4px}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--suave)}
+.fila button{border:0;background:none;color:#b3261e;text-decoration:underline;flex:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:3s!important}}
+</style></head><body>
+<main>
+<header><button id="marca" tabindex="-1" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12Q12-3 23 12Q12 27 1 12Z" fill="#0f4a43"/><circle cx="12" cy="12" r="5" fill="#fff"/><circle cx="12" cy="12" r="2.6" fill="#c93a22"/></svg><span></span></button><span id="paso"></span></header>
+<div id="avance"><i></i></div>
+<section id="vista" aria-live="polite"><noscript>Activa JavaScript para continuar.</noscript></section>
+</main>
+<script src="datos.js"></script><script src="dibujos.js"></script><script src="app.js"></script>
+</body></html>
