@@ -40,6 +40,7 @@ button{cursor:pointer}
 .rejilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 -8px}
 .rejilla button{position:relative;padding:0 0 4px;border:0;background:none;color:var(--tinta);font-size:13px;line-height:1.25;align-self:start}
 .rejilla .img{aspect-ratio:1;margin-bottom:5px;transition:transform .15s}
+.rejilla.doble{grid-template-columns:repeat(2,minmax(0,1fr))}
 .rejilla small{display:block;font-size:13px;color:var(--suave)}
 .rejilla [aria-pressed=true] .img{transform:scale(.86)}
 .rejilla b{position:absolute;top:0;left:0;width:30px;height:30px;border-radius:50%;background:var(--acento);color:#fff;font-size:16px;display:grid;place-items:center}
@@ -51,6 +52,7 @@ input{width:100%;font-size:16px;padding:8px 12px;border:1px solid var(--suave);b
 .res h2{margin-top:14px}
 .res ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px;line-height:1.25}
 .res .img{aspect-ratio:1;margin-bottom:4px}
+.rejilla .completa,.res .completa{aspect-ratio:1100/942}
 .fila{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--suave)}
 .fila button{border:0;background:none;color:#b3261e;text-decoration:underline;flex:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:3s!important}}

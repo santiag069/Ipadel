@@ -13,7 +13,7 @@
   const imagen = (cat, n, clase = "") => {
     const it = cat.items[n];
     const dentro = it.foto ? `<img src="${esc(it.foto)}" alt="" data-n="${n}" data-dibujo="${esc(it.dibujo || "")}">` : DIBUJOS[it.dibujo](n);
-    return `<span class="img ${clase}">${dentro}</span>`;
+    return `<span class="img ${clase}${cat.completas ? " completa" : ""}">${dentro}</span>`;
   };
   document.addEventListener("error", e => {
     const d = e.target.dataset?.dibujo;
@@ -96,7 +96,7 @@
   const elegir = (c, marco, sigue) => {
     const sel = [], max = AJUSTES.maximo;
     pintar(`<h1>${esc(c.elegir)}</h1><p>Marca hasta ${max}, empezando por la mejor. Se usan para crear recomendaciones para el cliente.</p>
-      <div class="rejilla">${mezclar(c.items.keys()).map(n => `<button type="button" aria-pressed="false" data-n="${n}">${imagen(c, n)}${esc(c.items[n].nombre)}${c.items[n].artista ? `<small>${esc(c.items[n].artista)}</small>` : ""}</button>`).join("")}</div>
+      <div class="rejilla${c.completas ? " doble" : ""}">${mezclar(c.items.keys()).map(n => `<button type="button" aria-pressed="false" data-n="${n}">${imagen(c, n)}${esc(c.items[n].nombre)}${c.items[n].artista ? `<small>${esc(c.items[n].artista)}</small>` : ""}</button>`).join("")}</div>
       <div class="pila"><button class="btn" id="seguir" type="button" disabled>Verificar</button></div>`, ...marco);
     const botones = vista.querySelectorAll(".rejilla button");
     botones.forEach(b => {

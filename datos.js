@@ -52,7 +52,8 @@ const CATEGORIAS = [
   },
   {
     id: "ramos", nombre: "Ramos", identificar: 0,
-    elegir: "¿Qué arreglos te parecen mejor?",
+    completas: true, // fotos más grandes y sin recortar
+    elegir: "¿Qué ramos te parecen mejor?",
     items: [
       { nombre: "Rosa y fucsia", foto: "fotos/ramo-1.jpg" },
       { nombre: "Amarillo y blanco", foto: "fotos/ramo-2.jpg" },
